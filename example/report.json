@@ -1,0 +1,61 @@
+{
+  "events": 186,
+  "failures": 30,
+  "alerts": [
+    {
+      "time": "2026-01-05T18:04:00+00:00",
+      "account": "demo-scenario",
+      "source_ip": "198.51.100.10",
+      "rule": "repeated_failures",
+      "severity": "medium",
+      "evidence": "5 failures in 10 minutes"
+    },
+    {
+      "time": "2026-01-05T18:05:00+00:00",
+      "account": "demo-scenario",
+      "source_ip": "198.51.100.10",
+      "rule": "success_after_failures",
+      "severity": "high",
+      "evidence": "Success after 5 recent failures"
+    }
+  ],
+  "failures_by_account": [
+    {
+      "account": "demo-3",
+      "failures": 5
+    },
+    {
+      "account": "demo-4",
+      "failures": 5
+    },
+    {
+      "account": "demo-scenario",
+      "failures": 5
+    },
+    {
+      "account": "demo-1",
+      "failures": 4
+    },
+    {
+      "account": "demo-2",
+      "failures": 3
+    },
+    {
+      "account": "demo-5",
+      "failures": 3
+    },
+    {
+      "account": "demo-8",
+      "failures": 3
+    },
+    {
+      "account": "demo-6",
+      "failures": 1
+    },
+    {
+      "account": "demo-7",
+      "failures": 1
+    }
+  ],
+  "rejected": 0
+}
