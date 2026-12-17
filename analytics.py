@@ -31,43 +31,52 @@ def load(path, db):
     db.commit()
     return rejected
 
-def analyze(db):
+def analyze(db, threshold=5, window_minutes=10):
+    if not isinstance(threshold,int) or not isinstance(window_minutes,int) or not 2 <= threshold <= 1000 or not 1 <= window_minutes <= 1440:
+        raise ValueError("threshold must be 2–1000 and window must be 1–1440 minutes")
     rows = db.execute("SELECT event_time,account,source_ip,outcome FROM events ORDER BY event_time,event_id").fetchall()
     failures = defaultdict(list)
     alerts = []
+    notified = set()
     for stamp,account,ip,outcome in rows:
         now = datetime.fromisoformat(stamp)
         key = (account,ip)
         if outcome == "failure":
-            recent = [t for t in failures[key] if t >= now-timedelta(minutes=10)]
+            recent = [t for t in failures[key] if t >= now-timedelta(minutes=window_minutes)]
+            if not recent:
+                notified.discard(key)
             recent.append(now)
             failures[key] = recent
-            if len(recent)==5:
+            if len(recent)>=threshold and key not in notified:
+                notified.add(key)
                 alerts.append({"time":stamp,"account":account,"source_ip":ip,"rule":"repeated_failures",
-                               "severity":"medium","evidence":f"{len(recent)} failures in 10 minutes"})
+                               "severity":"medium","evidence":f"{len(recent)} failures in {window_minutes} minutes"})
         else:
-            recent = [t for t in failures[key] if t >= now-timedelta(minutes=10)]
-            if len(recent)>=5:
+            recent = [t for t in failures[key] if t >= now-timedelta(minutes=window_minutes)]
+            if len(recent)>=threshold:
                 alerts.append({"time":stamp,"account":account,"source_ip":ip,"rule":"success_after_failures",
                                "severity":"high","evidence":f"Success after {len(recent)} recent failures"})
             failures[key] = []
+            notified.discard(key)
     by_account = [{"account":a,"failures":n} for a,n in db.execute(
         """SELECT account,COUNT(*) FROM events WHERE outcome='failure'
            GROUP BY account ORDER BY COUNT(*) DESC,account""")]
     return {"events":len(rows),"failures":sum(r[3]=="failure" for r in rows),
             "alerts":alerts,"failures_by_account":by_account}
 
-def run(source):
+def run(source, threshold=5, window_minutes=10):
     with sqlite3.connect(":memory:") as db:
         rejected = load(source,db)
-        return {**analyze(db),"rejected":rejected}
+        return {**analyze(db, threshold, window_minutes),"rejected":rejected}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input",default="data/events.csv")
     parser.add_argument("--output",default="example/report.json")
+    parser.add_argument("--threshold",type=int,default=5)
+    parser.add_argument("--window-minutes",type=int,default=10)
     args=parser.parse_args()
-    report=run(args.input)
+    report=run(args.input,args.threshold,args.window_minutes)
     output=Path(args.output); output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(f"{report['events']} accepted, {report['rejected']} rejected, {len(report['alerts'])} alerts")

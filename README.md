@@ -1,5 +1,9 @@
 # CyberShield Analytics
 
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square) ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square) [![CI](https://github.com/nanarii1/cybershield-analytics/actions/workflows/test.yml/badge.svg)](https://github.com/nanarii1/cybershield-analytics/actions/workflows/test.yml)
+
+![Failed authentication events from the generated dataset](media/login-failures.jpg)
+
 A defensive security monitoring prototype that converts authentication logs into explainable alerts for human review.
 
 **Python · SQLite · CSV validation · rule-based detection · automated tests**
@@ -18,6 +22,11 @@ flowchart LR
 - Flag five failed logins for the same account/IP within ten minutes (medium).
 - Flag a successful login following five recent failures (high).
 - Export evidence and event counts as JSON for further review.
+
+
+### Configurable detection
+
+Run `python analytics.py --threshold 5 --window-minutes 10` (defaults preserved). The bounded inputs allow authorized defensive analysts to compare reporting scenarios. One repeated-failure notification is emitted per continuous sequence; success or a gap beyond the window resets it. Changing thresholds can increase missed events or false positives.
 
 ## Run
 
